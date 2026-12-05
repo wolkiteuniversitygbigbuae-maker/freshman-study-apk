@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Unzip Android project
+        run: unzip -o FreshmanStudyCoach-Android-APK-Project.zip -d project
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        working-directory: project
+        run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp project/app/build/outputs/apk/debug/app-debug.apk FreshmanStudyCoach.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreshmanStudyCoach-APK
+          path: FreshmanStudyCoach.apk
+
+      - name: Publish Direct Download Release
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: Freshman Study Coach APK
+          body: Direct downloadable Android APK for Freshman Study Coach.
+          files: FreshmanStudyCoach.apk
